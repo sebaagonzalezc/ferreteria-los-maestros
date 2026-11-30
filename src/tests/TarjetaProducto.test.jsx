@@ -53,6 +53,21 @@ describe('Componente TarjetaProducto', () => {
     expect(screen.getByText('¡Últimas unidades!')).toBeInTheDocument()
   })
 
+  it('vendedor y admin ven "Stock crítico" y "Stock bajo"; el cliente no ve el aviso interno', () => {
+    const { unmount } = dibujar({ producto: { ...producto, stock: 3 }, vistaPersonal: true })
+    expect(screen.getByText('Stock crítico')).toBeInTheDocument()
+    expect(screen.queryByText('¡Últimas unidades!')).not.toBeInTheDocument()
+    unmount()
+
+    const casiCritico = { ...producto, stock: 6, stockMinimo: 5 }   // 6 <= 5 * 1,25
+    const vista = dibujar({ producto: casiCritico, vistaPersonal: true })
+    expect(screen.getByText('Stock bajo')).toBeInTheDocument()
+    vista.unmount()
+
+    dibujar({ producto: casiCritico })
+    expect(screen.queryByText('Stock bajo')).not.toBeInTheDocument()
+  })
+
   it('con stock 0 muestra "Sin stock" y deshabilita el botón', () => {
     dibujar({ producto: { ...producto, stock: 0 } })
     expect(screen.getByText('Sin stock')).toBeInTheDocument()

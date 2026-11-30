@@ -34,6 +34,7 @@ import {
   leerCarrito,
   quitarItem,
 } from './utils/carrito.js'
+import { puede } from './utils/permisos.js'
 import { borrarSesion, guardarSesion, leerSesion } from './utils/sesion.js'
 
 /* App GUARDA EL ESTADO compartido (carrito y sesión) y define las rutas.
@@ -121,6 +122,9 @@ export function App() {
   // temporizador del Aviso no se reinicie cada vez que App se redibuja.
   const cerrarAviso = useCallback(() => setAviso(''), [])
 
+  // Vendedor y admin ven avisos internos de stock en la tienda (utils/permisos.js)
+  const vistaPersonal = puede(sesion, 'verPanel')
+
   return (
     <>
       <Routes>
@@ -130,8 +134,8 @@ export function App() {
             <LayoutTienda cantidadCarrito={contarItems(carrito)} sesion={sesion} onCerrarSesion={cerrarSesion} />
           }
         >
-          <Route path="/" element={<Inicio onAgregar={agregarAlCarrito} />} />
-          <Route path="/productos" element={<Productos onAgregar={agregarAlCarrito} />} />
+          <Route path="/" element={<Inicio onAgregar={agregarAlCarrito} vistaPersonal={vistaPersonal} />} />
+          <Route path="/productos" element={<Productos onAgregar={agregarAlCarrito} vistaPersonal={vistaPersonal} />} />
           <Route path="/producto/:codigo" element={<DetalleProducto onAgregar={agregarAlCarrito} />} />
           <Route
             path="/carrito"

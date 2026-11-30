@@ -1,14 +1,15 @@
 import { Link } from 'react-router'
 import { ImagenProducto } from './ImagenProducto.jsx'
 import { formatearPrecio } from '../utils/formato.js'
-import { esStockCritico } from '../utils/productos.js'
+import { EtiquetaStock } from './EtiquetaStock.jsx'
 
 /* Tarjeta de UN producto. Recibe por props:
    - producto:  el objeto con los datos a mostrar
    - onAgregar: la función que se ejecuta al apretar "Añadir"
+   - vistaPersonal: true si mira un vendedor o admin (cambia la etiqueta de stock)
    El componente no sabe CÓMO funciona el carrito; solo avisa "agrégame"
    y entrega el producto completo (App usa su código y su nombre). */
-export function TarjetaProducto({ producto, onAgregar }) {
+export function TarjetaProducto({ producto, onAgregar, vistaPersonal = false }) {
   const rutaDetalle = `/producto/${producto.codigo}`
 
   return (
@@ -24,14 +25,8 @@ export function TarjetaProducto({ producto, onAgregar }) {
               {producto.nombre}
             </Link>
           </h6>
-          {/* Renderizado condicional: sin stock, o etiqueta si el stock es crítico */}
-          {producto.stock === 0 ? (
-            <span className="badge bg-secondary mb-2 align-self-start">Sin stock</span>
-          ) : (
-            esStockCritico(producto) && (
-              <span className="badge badge-stock-critico mb-2 align-self-start">¡Últimas unidades!</span>
-            )
-          )}
+          {/* Renderizado condicional: la etiqueta depende del stock y de quién mira */}
+          <EtiquetaStock producto={producto} vistaPersonal={vistaPersonal} className="mb-2 align-self-start" />
           <div className="mt-auto">
             <p className="precio mb-2">{formatearPrecio(producto.precio)}</p>
             <button

@@ -8,7 +8,7 @@ import { filtrarProductos, obtenerCategorias } from '../utils/productos.js'
 /* Catálogo completo con buscador y filtro por categoría.
    Los productos llegan de la API (GET /productos) una sola vez; el texto
    buscado y la categoría son ESTADO y se filtra en el navegador. */
-export function Productos({ onAgregar }) {
+export function Productos({ onAgregar, vistaPersonal = false }) {
   const [texto, setTexto] = useState('')
   const [categoria, setCategoria] = useState('')
   const { datos: productos, cargando, error, recargar } = useDatos(listarProductos)
@@ -58,7 +58,7 @@ export function Productos({ onAgregar }) {
         !error && (
           <>
             <p className="text-muted small">{filtrados.length} producto(s)</p>
-            <GrillaProductos productos={filtrados} onAgregar={onAgregar} />
+            <GrillaProductos productos={filtrados} onAgregar={onAgregar} vistaPersonal={vistaPersonal} />
           </>
         )
       )}

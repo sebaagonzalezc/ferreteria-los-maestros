@@ -5,7 +5,7 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { obtenerProducto } from '../../services/productosService.js'
 import { formatearPrecio } from '../../utils/formato.js'
 import { puede } from '../../utils/permisos.js'
-import { esStockCritico } from '../../utils/productos.js'
+import { EtiquetaStock } from '../../components/EtiquetaStock.jsx'
 
 /* Detalle de un producto en el panel (GET /productos/:codigo).
    Lo usan administrador y vendedor; solo el administrador ve "Editar". */
@@ -60,7 +60,7 @@ export function AdminDetalleProducto({ sesion }) {
                 ))}
               </tbody>
             </table>
-            {esStockCritico(producto) && <span className="badge bg-danger mb-2">Stock crítico</span>}
+            <EtiquetaStock producto={producto} vistaPersonal className="mb-2" />
             <p className="mb-0">{producto.descripcion || 'Sin descripción.'}</p>
           </div>
         </div>

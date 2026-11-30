@@ -186,3 +186,9 @@ footer.pie a:hover { color: #fff; }
   .hero { padding: 2rem 1rem; }
   .tienda { padding-top: 64px; }
 }
+
+/* Aviso interno para el personal: stock cerca del mínimo (naranja) */
+.badge-stock-bajo {
+  background-color: #fd7e14;
+  color: #fff;
+}

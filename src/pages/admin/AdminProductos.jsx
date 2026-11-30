@@ -6,7 +6,7 @@ import { mensajeDeError } from '../../services/api.js'
 import { eliminarProducto, listarProductos } from '../../services/productosService.js'
 import { formatearPrecio } from '../../utils/formato.js'
 import { puede } from '../../utils/permisos.js'
-import { esStockCritico } from '../../utils/productos.js'
+import { EtiquetaStock } from '../../components/EtiquetaStock.jsx'
 
 /* Listado de productos del panel (GET /productos).
    - Administrador: ve "Nuevo", "Editar" y "Eliminar".
@@ -69,7 +69,7 @@ export function AdminProductos({ sesion }) {
                   <td>{formatearPrecio(p.precio)}</td>
                   <td>
                     {p.stock}{' '}
-                    {esStockCritico(p) && <span className="badge bg-danger">Stock crítico</span>}
+                    <EtiquetaStock producto={p} vistaPersonal />
                   </td>
                   <td className="text-nowrap">
                     <Link

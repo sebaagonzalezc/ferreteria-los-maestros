@@ -2,7 +2,7 @@ import { TarjetaProducto } from './TarjetaProducto.jsx'
 
 /* Dibuja una lista de productos como grilla de tarjetas.
    Se reutiliza en Inicio, Productos y en "relacionados" del detalle. */
-export function GrillaProductos({ productos, onAgregar }) {
+export function GrillaProductos({ productos, onAgregar, vistaPersonal = false }) {
   // Renderizado condicional: si la lista viene vacía, mostramos un aviso.
   if (productos.length === 0) {
     return (
@@ -19,7 +19,7 @@ export function GrillaProductos({ productos, onAgregar }) {
   return (
     <div className="row g-3">
       {productos.map((producto) => (
-        <TarjetaProducto key={producto.codigo} producto={producto} onAgregar={onAgregar} />
+        <TarjetaProducto key={producto.codigo} producto={producto} onAgregar={onAgregar} vistaPersonal={vistaPersonal} />
       ))}
     </div>
   )

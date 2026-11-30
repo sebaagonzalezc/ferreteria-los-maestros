@@ -6,7 +6,7 @@ import { listarProductos } from '../services/productosService.js'
 
 /* Home de la tienda: banner principal + productos destacados (GET /productos).
    Prop onAgregar: la función de App que agrega al carrito. */
-export function Inicio({ onAgregar }) {
+export function Inicio({ onAgregar, vistaPersonal = false }) {
   const { datos: productos, cargando, error, recargar } = useDatos(listarProductos)
   // Destacados = los primeros 8 productos del catálogo.
   const destacados = (productos ?? []).slice(0, 8)
@@ -37,7 +37,7 @@ export function Inicio({ onAgregar }) {
         <h2 className="titulo-seccion">Productos destacados</h2>
         {error && <MensajeError mensaje={error} onReintentar={recargar} />}
         {cargando && !productos ? <Cargando texto="Cargando productos..." /> : (
-          !error && <GrillaProductos productos={destacados} onAgregar={onAgregar} />
+          !error && <GrillaProductos productos={destacados} onAgregar={onAgregar} vistaPersonal={vistaPersonal} />
         )}
         <div className="text-center mt-4">
           <Link to="/productos" className="btn btn-outline-dark">

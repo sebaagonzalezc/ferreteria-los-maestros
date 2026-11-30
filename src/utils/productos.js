@@ -24,3 +24,17 @@ export function filtrarProductos(productos, texto, categoria) {
 export function esStockCritico(producto) {
   return producto.stock <= producto.stockMinimo
 }
+
+/* Regla INTERNA del negocio: "stock bajo" = el stock ya está cerca del mínimo
+   (hasta un 25 % por sobre él). Es un aviso solo para el personal, para reponer
+   antes de llegar a crítico. Se cambia aquí y aplica en toda la app. */
+export const MARGEN_STOCK_BAJO = 0.25
+
+/* Nivel de stock: 'agotado' | 'critico' | 'bajo' | 'normal'.
+   Ej. mínimo 20: 0 = agotado · 1 a 20 = crítico · 21 a 25 = bajo · 26 o más = normal */
+export function nivelStock(producto) {
+  if (producto.stock <= 0) return 'agotado'
+  if (producto.stock <= producto.stockMinimo) return 'critico'
+  if (producto.stock <= producto.stockMinimo * (1 + MARGEN_STOCK_BAJO)) return 'bajo'
+  return 'normal'
+}
