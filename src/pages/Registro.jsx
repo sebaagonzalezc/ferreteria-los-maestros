@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useFormulario } from '../hooks/useFormulario.js'
 import { REGIONES } from '../data/regiones.js'
-import { crearUsuario } from '../data/usuarios.js'
+import { detallesDeError, mensajeDeError } from '../services/api.js'
+import { registrar } from '../services/authService.js'
 import {
   validarConfirmacion,
   validarCorreo,
@@ -40,11 +41,14 @@ function validarRegistro(v) {
   }
 }
 
-/* Registro de usuario. Al registrarse, el usuario queda guardado y
-   puede iniciar sesión con su correo y contraseña. */
-export function Registro() {
+/* Registro de usuario (POST /auth/registro). El backend crea la cuenta
+   como CLIENTE, cifra la contraseña y devuelve un token: el usuario queda
+   con la sesión iniciada sin tener que escribir sus datos otra vez.
+   Prop onIniciarSesion: la misma función de App que usa el Login. */
+export function Registro({ onIniciarSesion }) {
   const form = useFormulario(VALORES_INICIALES, validarRegistro)
   const [mensaje, setMensaje] = useState(null)   // { ok, texto }
+  const [enviando, setEnviando] = useState(false)
 
   // Selects dependientes: las comunas salen de la región elegida.
   const regionElegida = REGIONES.find((r) => r.nombre === form.valores.region)
@@ -55,14 +59,16 @@ export function Registro() {
     form.asignar('comuna', '', false)   // la comuna anterior ya no corresponde
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
+    setMensaje(null)
     form.marcarTodos()
     if (!form.esValido) return
 
     const v = form.valores
+    setEnviando(true)
     try {
-      crearUsuario({
+      const respuesta = await registrar({
         run: v.run.trim().toUpperCase(),
         nombre: v.nombre.trim(),
         apellidos: v.apellidos.trim(),
@@ -72,12 +78,13 @@ export function Registro() {
         comuna: v.comuna,
         direccion: v.direccion.trim(),
         fechaNacimiento: v.fechaNacimiento,
-        rol: 'cliente',
       })
-      setMensaje({ ok: true, texto: '¡Registro exitoso! Ya puedes iniciar sesión.' })
-      form.reiniciar()
+      onIniciarSesion(respuesta)
     } catch (error) {
-      setMensaje({ ok: false, texto: error.message })
+      // 409 = correo ya registrado; 400 = el backend trae el detalle por campo
+      const detalles = Object.values(detallesDeError(error))
+      setMensaje({ ok: false, texto: [mensajeDeError(error), ...detalles].join(' ') })
+      setEnviando(false)
     }
   }
 
@@ -175,7 +182,9 @@ export function Registro() {
 
               </div>
 
-              <button type="submit" className="btn btn-marca mt-4 w-100">Registrar</button>
+              <button type="submit" className="btn btn-marca mt-4 w-100" disabled={enviando}>
+                {enviando ? 'Registrando...' : 'Registrar'}
+              </button>
 
               {mensaje && (
                 <div className={`alert mt-3 mb-0 ${mensaje.ok ? 'alert-success' : 'alert-danger'}`} role="alert">

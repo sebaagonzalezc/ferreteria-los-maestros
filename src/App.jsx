@@ -6,6 +6,7 @@ import { Inicio } from './pages/Inicio.jsx'
 import { Productos } from './pages/Productos.jsx'
 import { DetalleProducto } from './pages/DetalleProducto.jsx'
 import { Carrito } from './pages/Carrito.jsx'
+import { MisCompras } from './pages/MisCompras.jsx'
 import { Login } from './pages/Login.jsx'
 import { Registro } from './pages/Registro.jsx'
 import { Nosotros } from './pages/Nosotros.jsx'
@@ -14,13 +15,17 @@ import { Blog1 } from './pages/Blog1.jsx'
 import { Blog2 } from './pages/Blog2.jsx'
 import { Contacto } from './pages/Contacto.jsx'
 import { NoEncontrado } from './pages/NoEncontrado.jsx'
-import { AdminLayout, SoloAdmin } from './pages/admin/AdminLayout.jsx'
+import { AdminLayout, RequierePermiso } from './pages/admin/AdminLayout.jsx'
 import { AdminDashboard } from './pages/admin/AdminDashboard.jsx'
 import { AdminProductos } from './pages/admin/AdminProductos.jsx'
+import { AdminDetalleProducto } from './pages/admin/AdminDetalleProducto.jsx'
 import { FormularioProducto } from './pages/admin/FormularioProducto.jsx'
 import { AdminUsuarios } from './pages/admin/AdminUsuarios.jsx'
 import { FormularioUsuario } from './pages/admin/FormularioUsuario.jsx'
-import { buscarProducto } from './data/productos.js'
+import { AdminBoletas } from './pages/admin/AdminBoletas.jsx'
+import { AdminDetalleBoleta } from './pages/admin/AdminDetalleBoleta.jsx'
+import { EVENTO_SESION_EXPIRADA } from './services/api.js'
+import { obtenerPerfil } from './services/authService.js'
 import {
   agregarItem,
   cambiarCantidadItem,
@@ -32,20 +37,20 @@ import {
 import { borrarSesion, guardarSesion, leerSesion } from './utils/sesion.js'
 
 /* App GUARDA EL ESTADO compartido (carrito y sesión) y define las rutas.
-   ¿Por qué el estado aquí? Porque lo necesitan varios componentes a la vez:
-     - el Header (contador del carrito y "Hola, nombre")
-     - las páginas que agregan productos (Inicio, Productos, Detalle)
-     - el Carrito, el Login y el panel admin (para proteger por rol)
    El estado vive en el "padre común" y baja a cada hijo por PROPS.
 
-   Rutas ANIDADAS: hay dos "moldes" (layouts):
-     - LayoutTienda: header + página + footer   -> rutas de la tienda
-     - AdminLayout:  sidebar + página            -> rutas /admin/...
-   Cada layout dibuja a su ruta hija dentro de <Outlet />. */
+   SESIÓN (entrega 3):
+   - Al iniciar sesión se guardan { token, usuario } en localStorage.
+   - Al recargar, la sesión se lee de localStorage (si el token no venció)
+     y además se VALIDA contra el backend con GET /auth/perfil. Mientras
+     tanto "verificandoSesion" es true y el panel espera antes de decidir.
+   - Si el backend responde 401 (token vencido o inválido), api.js lanza
+     un evento y aquí se cierra la sesión. */
 export function App() {
   const navegar = useNavigate()
   const [carrito, setCarrito] = useState(leerCarrito)
-  const [sesion, setSesion] = useState(leerSesion)
+  const [sesion, setSesion] = useState(() => leerSesion()?.usuario ?? null)
+  const [verificandoSesion, setVerificandoSesion] = useState(() => leerSesion() !== null)
   const [aviso, setAviso] = useState('')
 
   // Cada vez que el carrito cambia, lo guardamos en localStorage.
@@ -53,10 +58,36 @@ export function App() {
     guardarCarrito(carrito)
   }, [carrito])
 
-  function agregarAlCarrito(codigo, cantidad = 1) {
-    setCarrito((actual) => agregarItem(actual, codigo, cantidad))
-    const producto = buscarProducto(codigo)
-    setAviso(`${cantidad} x ${producto ? producto.nombre : 'Producto'} añadido al carrito`)
+  // Al montar la App: si había una sesión guardada, se valida con el backend.
+  useEffect(() => {
+    const guardada = leerSesion()
+    if (!guardada) return
+    obtenerPerfil()
+      .then((usuario) => {
+        guardarSesion(guardada.token, usuario) // datos frescos (por si el admin le cambió el rol)
+        setSesion(usuario)
+      })
+      .catch(() => {
+        borrarSesion()
+        setSesion(null)
+      })
+      .finally(() => setVerificandoSesion(false))
+  }, [])
+
+  // Si cualquier petición recibe 401 con token, la sesión ya no sirve.
+  useEffect(() => {
+    function alExpirar() {
+      borrarSesion()
+      setSesion(null)
+      setAviso('Tu sesión expiró. Inicia sesión nuevamente.')
+    }
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar)
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar)
+  }, [])
+
+  function agregarAlCarrito(producto, cantidad = 1) {
+    setCarrito((actual) => agregarItem(actual, producto.codigo, cantidad))
+    setAviso(`${cantidad} x ${producto.nombre} añadido al carrito`)
   }
 
   function cambiarCantidad(codigo, cantidad) {
@@ -71,12 +102,13 @@ export function App() {
     setCarrito([])
   }
 
-  function iniciarSesion(usuario) {
-    guardarSesion(usuario)
+  /* Recibe la respuesta del backend ({ token, usuario }) del login o del registro. */
+  function iniciarSesion({ token, usuario }, destino) {
+    guardarSesion(token, usuario)
     setSesion(usuario)
     setAviso(`¡Bienvenido/a, ${usuario.nombre}!`)
-    // Según el rol: el personal va al panel; el cliente, a la tienda.
-    navegar(usuario.rol === 'cliente' ? '/' : '/admin')
+    // Según el rol: el personal va al panel; el cliente, a donde venía o a la tienda.
+    navegar(destino ?? (usuario.rol === 'cliente' ? '/' : '/admin'))
   }
 
   function cerrarSesion() {
@@ -106,14 +138,16 @@ export function App() {
             element={
               <Carrito
                 carrito={carrito}
+                sesion={sesion}
                 onCambiarCantidad={cambiarCantidad}
                 onEliminar={eliminarDelCarrito}
                 onVaciar={vaciarCarrito}
               />
             }
           />
+          <Route path="/mis-compras" element={<MisCompras sesion={sesion} verificandoSesion={verificandoSesion} />} />
           <Route path="/login" element={<Login onIniciarSesion={iniciarSesion} />} />
-          <Route path="/registro" element={<Registro />} />
+          <Route path="/registro" element={<Registro onIniciarSesion={iniciarSesion} />} />
           <Route path="/nosotros" element={<Nosotros />} />
           <Route path="/blogs" element={<Blogs />} />
           <Route path="/blogs/1" element={<Blog1 />} />
@@ -123,15 +157,44 @@ export function App() {
           <Route path="*" element={<NoEncontrado />} />
         </Route>
 
-        {/* ---------- PANEL ADMIN (protegido por rol en AdminLayout) ---------- */}
-        <Route path="/admin" element={<AdminLayout sesion={sesion} onCerrarSesion={cerrarSesion} />}>
+        {/* ---------- PANEL ADMIN (protegido por rol) ----------
+            AdminLayout deja entrar a administrador y vendedor.
+            RequierePermiso restringe cada página según utils/permisos.js. */}
+        <Route
+          path="/admin"
+          element={<AdminLayout sesion={sesion} verificandoSesion={verificandoSesion} onCerrarSesion={cerrarSesion} />}
+        >
           <Route index element={<AdminDashboard sesion={sesion} />} />
-          <Route path="productos" element={<AdminProductos />} />
-          <Route path="productos/nuevo" element={<FormularioProducto key="nuevo" />} />
-          <Route path="productos/:codigo/editar" element={<FormularioProducto key="editar" />} />
-          <Route path="usuarios" element={<SoloAdmin sesion={sesion}><AdminUsuarios sesion={sesion} /></SoloAdmin>} />
-          <Route path="usuarios/nuevo" element={<SoloAdmin sesion={sesion}><FormularioUsuario key="nuevo" /></SoloAdmin>} />
-          <Route path="usuarios/:correo/editar" element={<SoloAdmin sesion={sesion}><FormularioUsuario key="editar" /></SoloAdmin>} />
+          <Route path="productos" element={<AdminProductos sesion={sesion} />} />
+          <Route path="productos/:codigo" element={<AdminDetalleProducto sesion={sesion} />} />
+          <Route
+            path="productos/nuevo"
+            element={<RequierePermiso sesion={sesion} permiso="gestionarProductos"><FormularioProducto key="nuevo" /></RequierePermiso>}
+          />
+          <Route
+            path="productos/:codigo/editar"
+            element={<RequierePermiso sesion={sesion} permiso="gestionarProductos"><FormularioProducto key="editar" /></RequierePermiso>}
+          />
+          <Route
+            path="usuarios"
+            element={<RequierePermiso sesion={sesion} permiso="gestionarUsuarios"><AdminUsuarios sesion={sesion} /></RequierePermiso>}
+          />
+          <Route
+            path="usuarios/nuevo"
+            element={<RequierePermiso sesion={sesion} permiso="gestionarUsuarios"><FormularioUsuario key="nuevo" /></RequierePermiso>}
+          />
+          <Route
+            path="usuarios/:correo/editar"
+            element={<RequierePermiso sesion={sesion} permiso="gestionarUsuarios"><FormularioUsuario key="editar" /></RequierePermiso>}
+          />
+          <Route
+            path="boletas"
+            element={<RequierePermiso sesion={sesion} permiso="verBoletas"><AdminBoletas /></RequierePermiso>}
+          />
+          <Route
+            path="boletas/:numero"
+            element={<RequierePermiso sesion={sesion} permiso="verBoletas"><AdminDetalleBoleta /></RequierePermiso>}
+          />
         </Route>
       </Routes>
       <Aviso mensaje={aviso} onCerrar={cerrarAviso} />

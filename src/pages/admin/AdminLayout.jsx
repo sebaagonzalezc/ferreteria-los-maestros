@@ -1,21 +1,26 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router'
+import { Cargando } from '../../components/EstadoCarga.jsx'
+import { puede } from '../../utils/permisos.js'
 import './admin.css'
 
 /* Molde del PANEL DE ADMINISTRACIÓN (sidebar + contenido).
-   - PROTECCIÓN: si no hay sesión de administrador o vendedor, redirige
-     al login con <Navigate>. Así nadie entra escribiendo /admin en la URL.
-   - PERMISOS: el vendedor no ve "Usuarios".
+   - PROTECCIÓN: si no hay sesión con permiso "verPanel" (administrador o
+     vendedor), redirige al login con <Navigate>. Así nadie entra
+     escribiendo /admin en la URL.
+   - Al recargar la página se espera la validación del token
+     (verificandoSesion) antes de decidir si redirigir.
+   - PERMISOS: el menú muestra solo lo que el rol puede usar (utils/permisos.js).
    - <Outlet /> = el hueco donde va la página hija (Dashboard, Productos...). */
-export function AdminLayout({ sesion, onCerrarSesion }) {
+export function AdminLayout({ sesion, verificandoSesion, onCerrarSesion }) {
   // Estado del menú lateral en celular (abierto/cerrado).
   const [menuAbierto, setMenuAbierto] = useState(false)
 
-  if (!sesion || (sesion.rol !== 'administrador' && sesion.rol !== 'vendedor')) {
+  if (verificandoSesion) return <Cargando texto="Verificando sesión..." />
+  if (!puede(sesion, 'verPanel')) {
     return <Navigate to="/login" replace />
   }
 
-  const esAdmin = sesion.rol === 'administrador'
   const cerrarMenu = () => setMenuAbierto(false)
 
   return (
@@ -31,7 +36,12 @@ export function AdminLayout({ sesion, onCerrarSesion }) {
           <NavLink className="nav-link" to="/admin/productos" onClick={cerrarMenu}>
             <i className="bi bi-box-seam"></i> Productos
           </NavLink>
-          {esAdmin && (
+          {puede(sesion, 'verBoletas') && (
+            <NavLink className="nav-link" to="/admin/boletas" onClick={cerrarMenu}>
+              <i className="bi bi-receipt"></i> Boletas
+            </NavLink>
+          )}
+          {puede(sesion, 'gestionarUsuarios') && (
             <NavLink className="nav-link" to="/admin/usuarios" onClick={cerrarMenu}>
               <i className="bi bi-people"></i> Usuarios
             </NavLink>
@@ -69,10 +79,12 @@ export function AdminLayout({ sesion, onCerrarSesion }) {
   )
 }
 
-/* Envuelve páginas que solo puede ver el ADMINISTRADOR (no el vendedor).
-   "children" es lo que va entre <SoloAdmin> y </SoloAdmin>. */
-export function SoloAdmin({ sesion, children }) {
-  if (sesion?.rol !== 'administrador') {
+/* Envuelve páginas que requieren un permiso específico.
+   Ej: <RequierePermiso sesion={sesion} permiso="gestionarUsuarios">...</RequierePermiso>
+   Si el rol no lo tiene (ej. vendedor escribiendo /admin/usuarios en la URL),
+   vuelve al dashboard. "children" es lo que va entre las etiquetas. */
+export function RequierePermiso({ sesion, permiso, children }) {
+  if (!puede(sesion, permiso)) {
     return <Navigate to="/admin" replace />
   }
   return children

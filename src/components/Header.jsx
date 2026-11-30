@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { puede } from '../utils/permisos.js'
 
 /* Barra de navegación de la tienda.
    NavLink (en vez de <a href>) cambia de página SIN recargar, y le pone
@@ -39,8 +40,11 @@ export function Header({ cantidadCarrito, sesion, onCerrarSesion }) {
               {sesion ? (
                 <>
                   <span className="me-2">Hola, {sesion.nombre}</span>
-                  {/* Solo administrador y vendedor ven el acceso al panel */}
-                  {sesion.rol !== 'cliente' && (
+                  <Link to="/mis-compras" className="btn btn-sm btn-outline-light me-2">
+                    <i className="bi bi-receipt"></i> Mis compras
+                  </Link>
+                  {/* Solo administrador y vendedor ven el acceso al panel (utils/permisos.js) */}
+                  {puede(sesion, 'verPanel') && (
                     <Link to="/admin" className="btn btn-sm btn-marca me-2">
                       <i className="bi bi-speedometer2"></i> Panel
                     </Link>

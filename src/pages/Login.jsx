@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useFormulario } from '../hooks/useFormulario.js'
+import { mensajeDeError } from '../services/api.js'
+import { iniciarSesion } from '../services/authService.js'
 import { validarCorreo, validarPassword } from '../utils/validaciones.js'
-import { autenticar } from '../data/usuarios.js'
 
 /* Reglas del formulario: devuelve un error por campo ("" = válido). */
 function validarLogin(valores) {
@@ -12,24 +13,29 @@ function validarLogin(valores) {
   }
 }
 
-/* Inicio de sesión.
-   Prop onIniciarSesion: función de App que guarda la sesión. */
+/* Inicio de sesión contra la API (POST /auth/login).
+   Prop onIniciarSesion: función de App que guarda { token, usuario }.
+   Si se llegó aquí desde el carrito, después del login se vuelve allá. */
 export function Login({ onIniciarSesion }) {
   const form = useFormulario({ correo: '', password: '' }, validarLogin)
   const [errorLogin, setErrorLogin] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const desde = useLocation().state?.desde
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()   // evita que la página se recargue
     setErrorLogin('')
     form.marcarTodos()
     if (!form.esValido) return
 
-    const usuario = autenticar(form.valores.correo, form.valores.password)
-    if (!usuario) {
-      setErrorLogin('Correo o contraseña incorrectos.')
-      return
+    setEnviando(true)
+    try {
+      const respuesta = await iniciarSesion(form.valores.correo.trim(), form.valores.password)
+      onIniciarSesion(respuesta, desde)
+    } catch (error) {
+      setErrorLogin(mensajeDeError(error))   // 401: "Correo o contraseña incorrectos"
+      setEnviando(false)
     }
-    onIniciarSesion(usuario)
   }
 
   return (
@@ -75,7 +81,9 @@ export function Login({ onIniciarSesion }) {
                 <div className="invalid-feedback">{form.errorDe('password')}</div>
               </div>
 
-              <button type="submit" className="btn btn-marca w-100">Iniciar sesión</button>
+              <button type="submit" className="btn btn-marca w-100" disabled={enviando}>
+                {enviando ? 'Ingresando...' : 'Iniciar sesión'}
+              </button>
 
               {errorLogin && (
                 <div className="alert alert-danger mt-3 mb-0" role="alert">
