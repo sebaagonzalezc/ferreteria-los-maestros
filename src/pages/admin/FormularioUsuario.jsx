@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Cargando, MensajeError } from '../../components/EstadoCarga.jsx'
+import { useDatos } from '../../hooks/useDatos.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
 import { REGIONES } from '../../data/regiones.js'
-import { actualizarUsuario, buscarUsuarioPorCorreo, crearUsuario } from '../../data/usuarios.js'
+import { detallesDeError, mensajeDeError } from '../../services/api.js'
+import { actualizarUsuario, crearUsuario, obtenerUsuario } from '../../services/usuariosService.js'
 import {
   validarCorreo,
   validarPassword,
@@ -29,12 +32,28 @@ function valoresDesde(usuario) {
 
 /* Un solo formulario para CREAR y EDITAR usuarios.
    En edición el correo no se cambia (identifica al usuario) y la
-   contraseña es opcional: vacía = se mantiene la actual. */
+   contraseña es opcional: vacía = se mantiene la actual.
+   Si es edición, primero se pide el usuario a la API (GET /usuarios/:correo). */
 export function FormularioUsuario() {
   const { correo } = useParams()
-  const navegar = useNavigate()
   const esEdicion = Boolean(correo)
-  const usuarioOriginal = esEdicion ? buscarUsuarioPorCorreo(correo) : undefined
+  const usuario = useDatos(() => (esEdicion ? obtenerUsuario(correo) : Promise.resolve(null)), [correo])
+
+  if (usuario.cargando) return <Cargando />
+  if (usuario.status === 404) {
+    return (
+      <div className="alert alert-warning">
+        Usuario no encontrado. <Link to="/admin/usuarios">Volver al listado</Link>.
+      </div>
+    )
+  }
+  if (usuario.error) return <MensajeError mensaje={usuario.error} />
+
+  return <CamposUsuario esEdicion={esEdicion} usuarioOriginal={usuario.datos} />
+}
+
+function CamposUsuario({ esEdicion, usuarioOriginal }) {
+  const navegar = useNavigate()
 
   // Las reglas dependen del modo (la contraseña solo es obligatoria al crear).
   function validarUsuario(v) {
@@ -53,14 +72,7 @@ export function FormularioUsuario() {
 
   const form = useFormulario(valoresDesde(usuarioOriginal), validarUsuario)
   const [error, setError] = useState('')
-
-  if (esEdicion && !usuarioOriginal) {
-    return (
-      <div className="alert alert-warning">
-        Usuario no encontrado. <Link to="/admin/usuarios">Volver al listado</Link>.
-      </div>
-    )
-  }
+  const [guardando, setGuardando] = useState(false)
 
   const regionElegida = REGIONES.find((r) => r.nombre === form.valores.region)
   const comunas = regionElegida ? regionElegida.comunas : []
@@ -70,7 +82,7 @@ export function FormularioUsuario() {
     form.asignar('comuna', '', false)
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
     form.marcarTodos()
     if (!form.esValido) return
@@ -88,15 +100,19 @@ export function FormularioUsuario() {
     }
     if (v.password !== '') datos.password = v.password
 
+    setGuardando(true)
+    setError('')
     try {
       if (esEdicion) {
-        actualizarUsuario(usuarioOriginal.correo, datos)
+        await actualizarUsuario(usuarioOriginal.correo, datos)   // PUT /usuarios/:correo
       } else {
-        crearUsuario(datos)
+        await crearUsuario(datos)                                // POST /usuarios
       }
       navegar('/admin/usuarios', { state: { mensaje: `Usuario ${datos.nombre} guardado correctamente.` } })
     } catch (e) {
-      setError(e.message)
+      const detalles = Object.values(detallesDeError(e))
+      setError([mensajeDeError(e), ...detalles].join(' '))
+      setGuardando(false)
     }
   }
 
@@ -188,7 +204,7 @@ export function FormularioUsuario() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-marca mt-4">
+            <button type="submit" className="btn btn-marca mt-4" disabled={guardando}>
               <i className="bi bi-save"></i> Guardar usuario
             </button>
 

@@ -1,6 +1,12 @@
 import { Link } from 'react-router'
-import { esStockCritico, listarProductos } from '../../data/productos.js'
-import { listarUsuarios } from '../../data/usuarios.js'
+import { Cargando, MensajeError } from '../../components/EstadoCarga.jsx'
+import { useDatos } from '../../hooks/useDatos.js'
+import { listarBoletas } from '../../services/boletasService.js'
+import { listarProductos } from '../../services/productosService.js'
+import { listarUsuarios } from '../../services/usuariosService.js'
+import { formatearPrecio } from '../../utils/formato.js'
+import { puede } from '../../utils/permisos.js'
+import { esStockCritico } from '../../utils/productos.js'
 
 /* Tarjeta de indicador reutilizable (props: titulo, valor, icono, color). */
 function Indicador({ titulo, valor, icono, color }) {
@@ -17,11 +23,21 @@ function Indicador({ titulo, valor, icono, color }) {
   )
 }
 
-/* Dashboard: indicadores generales y alerta de stock crítico (RF11). */
+/* Dashboard: indicadores y alerta de stock crítico.
+   Cada indicador se pide a la API solo si el rol tiene permiso:
+   el vendedor no llama a /usuarios (el backend le respondería 403). */
 export function AdminDashboard({ sesion }) {
-  const productos = listarProductos()
-  const criticos = productos.filter(esStockCritico)
-  const esAdmin = sesion.rol === 'administrador'
+  const verUsuarios = puede(sesion, 'gestionarUsuarios')
+  const verBoletas = puede(sesion, 'verBoletas')
+  const productos = useDatos(listarProductos)
+  const usuarios = useDatos(() => (verUsuarios ? listarUsuarios() : Promise.resolve([])), [verUsuarios])
+  const boletas = useDatos(() => (verBoletas ? listarBoletas() : Promise.resolve([])), [verBoletas])
+
+  if (productos.error) return <MensajeError mensaje={productos.error} onReintentar={productos.recargar} />
+  if (productos.cargando) return <Cargando />
+
+  const criticos = productos.datos.filter(esStockCritico)
+  const ventas = (boletas.datos ?? []).reduce((suma, b) => suma + b.total, 0)
 
   return (
     <>
@@ -30,15 +46,25 @@ export function AdminDashboard({ sesion }) {
       </div>
 
       <div className="row g-3 mb-4">
-        <div className="col-md-4">
-          <Indicador titulo="Productos" valor={productos.length} icono="bi-box-seam" color="text-primary" />
+        <div className="col-md-3">
+          <Indicador titulo="Productos" valor={productos.datos.length} icono="bi-box-seam" color="text-primary" />
         </div>
-        {esAdmin && (
-          <div className="col-md-4">
-            <Indicador titulo="Usuarios" valor={listarUsuarios().length} icono="bi-people" color="text-success" />
+        {verUsuarios && (
+          <div className="col-md-3">
+            <Indicador titulo="Usuarios" valor={usuarios.datos?.length ?? '…'} icono="bi-people" color="text-success" />
           </div>
         )}
-        <div className="col-md-4">
+        {verBoletas && (
+          <div className="col-md-3">
+            <Indicador
+              titulo={`Ventas (${boletas.datos?.length ?? 0} boletas)`}
+              valor={boletas.datos ? formatearPrecio(ventas) : '…'}
+              icono="bi-receipt"
+              color="text-info"
+            />
+          </div>
+        )}
+        <div className="col-md-3">
           <Indicador titulo="Stock crítico" valor={criticos.length} icono="bi-exclamation-triangle" color="text-danger" />
         </div>
       </div>
@@ -57,7 +83,11 @@ export function AdminDashboard({ sesion }) {
                   </span>
                   <span>
                     <span className="badge bg-danger me-2">{p.stock} / mín. {p.stockMinimo}</span>
-                    <Link to={`/admin/productos/${p.codigo}/editar`} className="btn btn-sm btn-outline-primary">Reponer</Link>
+                    {puede(sesion, 'gestionarProductos') ? (
+                      <Link to={`/admin/productos/${p.codigo}/editar`} className="btn btn-sm btn-outline-primary">Reponer</Link>
+                    ) : (
+                      <Link to={`/admin/productos/${p.codigo}`} className="btn btn-sm btn-outline-secondary">Ver</Link>
+                    )}
                   </span>
                 </li>
               ))}

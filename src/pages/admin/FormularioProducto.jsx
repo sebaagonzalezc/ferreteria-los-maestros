@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Cargando, MensajeError } from '../../components/EstadoCarga.jsx'
+import { useDatos } from '../../hooks/useDatos.js'
 import { useFormulario } from '../../hooks/useFormulario.js'
-import {
-  actualizarProducto,
-  buscarProducto,
-  CATEGORIAS,
-  crearProducto,
-  UNIDADES,
-} from '../../data/productos.js'
+import { detallesDeError, mensajeDeError } from '../../services/api.js'
+import { listarCategorias } from '../../services/categoriasService.js'
+import { actualizarProducto, crearProducto, obtenerProducto } from '../../services/productosService.js'
+import { UNIDADES } from '../../utils/productos.js'
 import {
   validarCodigoProducto,
   validarEntero,
@@ -48,25 +47,41 @@ function valoresDesde(producto) {
 }
 
 /* Un solo formulario para CREAR (/admin/productos/nuevo) y EDITAR
-   (/admin/productos/:codigo/editar). Si la URL trae :codigo, es edición. */
+   (/admin/productos/:codigo/editar). Si la URL trae :codigo, es edición.
+   Primero se cargan desde la API las categorías y (si es edición) el
+   producto; recién entonces se dibuja el formulario con esos valores. */
 export function FormularioProducto() {
   const { codigo } = useParams()
-  const navegar = useNavigate()
   const esEdicion = Boolean(codigo)
-  const productoOriginal = esEdicion ? buscarProducto(codigo) : undefined
+  const categorias = useDatos(listarCategorias)
+  const producto = useDatos(() => (esEdicion ? obtenerProducto(codigo) : Promise.resolve(null)), [codigo])
 
-  const form = useFormulario(valoresDesde(productoOriginal), validarProducto)
-  const [error, setError] = useState('')
-
-  if (esEdicion && !productoOriginal) {
+  if (categorias.cargando || producto.cargando) return <Cargando />
+  if (producto.status === 404) {
     return (
       <div className="alert alert-warning">
         Producto no encontrado. <Link to="/admin/productos">Volver al listado</Link>.
       </div>
     )
   }
+  if (categorias.error || producto.error) return <MensajeError mensaje={categorias.error || producto.error} />
 
-  function enviar(evento) {
+  return (
+    <CamposProducto
+      esEdicion={esEdicion}
+      productoOriginal={producto.datos}
+      categorias={categorias.datos.map((c) => c.nombre)}
+    />
+  )
+}
+
+function CamposProducto({ esEdicion, productoOriginal, categorias }) {
+  const navegar = useNavigate()
+  const form = useFormulario(valoresDesde(productoOriginal), validarProducto)
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  async function enviar(evento) {
     evento.preventDefault()
     form.marcarTodos()
     if (!form.esValido) return
@@ -86,15 +101,20 @@ export function FormularioProducto() {
       imagen: v.imagen.trim(),
     }
 
+    setGuardando(true)
+    setError('')
     try {
       if (esEdicion) {
-        actualizarProducto(codigo, datos)
+        await actualizarProducto(productoOriginal.codigo, datos)   // PUT /productos/:codigo
       } else {
-        crearProducto(datos)
+        await crearProducto(datos)                                 // POST /productos
       }
       navegar('/admin/productos', { state: { mensaje: `Producto "${datos.nombre}" guardado correctamente.` } })
     } catch (e) {
-      setError(e.message)
+      // 400: el backend devuelve el error de cada campo; 409: código repetido
+      const detalles = Object.values(detallesDeError(e))
+      setError([mensajeDeError(e), ...detalles].join(' '))
+      setGuardando(false)
     }
   }
 
@@ -138,7 +158,7 @@ export function FormularioProducto() {
                 <select id="prod-categoria" name="categoria" className={form.claseDe('categoria', 'form-select')}
                   value={form.valores.categoria} onChange={form.cambiar}>
                   <option value="">-- Seleccione una categoría --</option>
-                  {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <div className="invalid-feedback">{form.errorDe('categoria')}</div>
               </div>
@@ -192,7 +212,7 @@ export function FormularioProducto() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-marca mt-4">
+            <button type="submit" className="btn btn-marca mt-4" disabled={guardando}>
               <i className="bi bi-save"></i> Guardar producto
             </button>
 

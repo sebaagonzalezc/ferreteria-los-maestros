@@ -1,18 +1,31 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { eliminarUsuario, listarUsuarios } from '../../data/usuarios.js'
+import { Cargando, MensajeError } from '../../components/EstadoCarga.jsx'
+import { useDatos } from '../../hooks/useDatos.js'
+import { mensajeDeError } from '../../services/api.js'
+import { eliminarUsuario, listarUsuarios } from '../../services/usuariosService.js'
 
-/* Mantenedor de usuarios (solo administrador, RF10).
-   Prop sesion: para no permitir que el admin se elimine a sí mismo. */
+/* Mantenedor de usuarios (solo administrador): GET y DELETE /usuarios.
+   Prop sesion: para no permitir que el admin se elimine a sí mismo
+   (el backend también lo impide). */
 export function AdminUsuarios({ sesion }) {
-  const [usuarios, setUsuarios] = useState(listarUsuarios)
+  const { datos: usuarios, cargando, error, recargar } = useDatos(listarUsuarios)
+  const [errorAccion, setErrorAccion] = useState('')
   const mensaje = useLocation().state?.mensaje
 
-  function eliminar(usuario) {
+  async function eliminar(usuario) {
     if (!window.confirm(`¿Eliminar a ${usuario.nombre} (${usuario.correo})?`)) return
-    eliminarUsuario(usuario.correo)
-    setUsuarios(listarUsuarios())
+    setErrorAccion('')
+    try {
+      await eliminarUsuario(usuario.correo)
+      recargar()
+    } catch (e) {
+      setErrorAccion(mensajeDeError(e))
+    }
   }
+
+  if (error) return <MensajeError mensaje={error} onReintentar={recargar} />
+  if (cargando && !usuarios) return <Cargando texto="Cargando usuarios..." />
 
   return (
     <>
@@ -24,6 +37,7 @@ export function AdminUsuarios({ sesion }) {
       </div>
 
       {mensaje && <div className="alert alert-success" role="status">{mensaje}</div>}
+      {errorAccion && <MensajeError mensaje={errorAccion} />}
 
       <div className="card shadow-sm">
         <div className="table-responsive">
