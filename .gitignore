@@ -16,3 +16,6 @@ coverage
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# Variables de entorno locales
+.env
