@@ -4,10 +4,18 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { App } from '../App.jsx'
+import { listarProductos } from '../services/productosService.js'
+import { PRODUCTOS } from './datosPrueba.js'
+
+vi.mock('../services/productosService.js')
 
 describe('App (integración)', () => {
+  beforeEach(() => {
+    listarProductos.mockResolvedValue(PRODUCTOS)
+  })
+
   it('añadir un producto actualiza el contador del Header y muestra el aviso', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -16,7 +24,7 @@ describe('App (integración)', () => {
     )
     expect(screen.getByTestId('contador-carrito')).toHaveTextContent('0')
 
-    const botones = screen.getAllByRole('button', { name: /añadir/i })
+    const botones = await screen.findAllByRole('button', { name: /añadir/i })
     await userEvent.click(botones[0])
     await userEvent.click(botones[1])
 

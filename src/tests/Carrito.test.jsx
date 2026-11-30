@@ -1,15 +1,25 @@
-/* TIPOS: RENDERIZADO CONDICIONAL (vacío / con productos), PROPS, ESTADO (cupón) y EVENTOS. */
+/* TIPOS: RENDERIZADO CONDICIONAL, PROPS, ESTADO (cupón), EVENTOS y
+   llamada a la API para pagar (POST /boletas mockeado). */
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { describe, it, expect, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Carrito } from '../pages/Carrito.jsx'
+import { comprar } from '../services/boletasService.js'
+import { listarProductos } from '../services/productosService.js'
+import { BOLETA, CLIENTE, errorApi, PRODUCTOS } from './datosPrueba.js'
+
+vi.mock('../services/productosService.js')
+vi.mock('../services/boletasService.js')
 
 function dibujar(props) {
   const funciones = { onCambiarCantidad: vi.fn(), onEliminar: vi.fn(), onVaciar: vi.fn() }
   render(
-    <MemoryRouter>
-      <Carrito carrito={[]} {...funciones} {...props} />
+    <MemoryRouter initialEntries={['/carrito']}>
+      <Routes>
+        <Route path="/carrito" element={<Carrito carrito={[]} sesion={CLIENTE} {...funciones} {...props} />} />
+        <Route path="/login" element={<h1>Página de login</h1>} />
+      </Routes>
     </MemoryRouter>,
   )
   return funciones
@@ -22,21 +32,25 @@ const carritoConProductos = [
 ]
 
 describe('Página Carrito', () => {
-  it('si está vacío muestra el mensaje de carrito vacío', () => {
-    dibujar()
-    expect(screen.getByText('Tu carrito está vacío.')).toBeInTheDocument()
+  beforeEach(() => {
+    listarProductos.mockResolvedValue(PRODUCTOS)
   })
 
-  it('lista los productos y calcula el total', () => {
+  it('si está vacío muestra el mensaje de carrito vacío', async () => {
+    dibujar()
+    expect(await screen.findByText('Tu carrito está vacío.')).toBeInTheDocument()
+  })
+
+  it('lista los productos y calcula el total', async () => {
     dibujar({ carrito: carritoConProductos })
-    expect(screen.getByText('Martillo carpintero 500g')).toBeInTheDocument()
+    expect(await screen.findByText('Martillo carpintero 500g')).toBeInTheDocument()
     expect(screen.getByText('Cemento Polpaico gris 25 kg')).toBeInTheDocument()
     expect(screen.getAllByText('$21.970')).toHaveLength(2)   // subtotal y total
   })
 
-  it('aplica un cupón válido (estado propio de la página)', async () => {
+  it('aplica un cupón válido (vista previa del descuento)', async () => {
     dibujar({ carrito: carritoConProductos })
-    await userEvent.type(screen.getByLabelText('¿Tienes un cupón?'), 'MAESTRO10')
+    await userEvent.type(await screen.findByLabelText('¿Tienes un cupón?'), 'MAESTRO10')
     await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     expect(screen.getByText('¡Cupón aplicado! 10% de descuento.')).toBeInTheDocument()
     expect(screen.getByText('-$2.197')).toBeInTheDocument()
@@ -45,18 +59,42 @@ describe('Página Carrito', () => {
 
   it('rechaza un cupón inválido', async () => {
     dibujar({ carrito: carritoConProductos })
-    await userEvent.type(screen.getByLabelText('¿Tienes un cupón?'), 'TRUCHO')
+    await userEvent.type(await screen.findByLabelText('¿Tienes un cupón?'), 'TRUCHO')
     await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     expect(screen.getByText('El cupón no es válido.')).toBeInTheDocument()
   })
 
-  it('los botones avisan al padre: quitar y pagar', async () => {
-    const { onEliminar, onVaciar } = dibujar({ carrito: carritoConProductos })
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar Martillo carpintero 500g' }))
-    expect(onEliminar).toHaveBeenCalledWith('HM001')
+  it('pagar envía SOLO códigos, cantidades y cupón; muestra la boleta del backend', async () => {
+    comprar.mockResolvedValue(BOLETA)
+    const { onVaciar } = dibujar({ carrito: carritoConProductos })
+    await userEvent.type(await screen.findByLabelText('¿Tienes un cupón?'), 'maestro10')
+    await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pagar' }))
 
-    await userEvent.click(screen.getByRole('button', { name: /pagar/i }))
+    expect(comprar).toHaveBeenCalledWith(carritoConProductos, 'MAESTRO10')
+    expect(await screen.findByText('¡Gracias por tu compra!')).toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()   // número de boleta
     expect(onVaciar).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('¡Gracias por tu compra!')).toBeInTheDocument()
+  })
+
+  it('si el backend responde sin stock, muestra el error y NO vacía el carrito', async () => {
+    comprar.mockRejectedValue(errorApi(409, 'No hay stock suficiente de "Martillo carpintero 500g"'))
+    const { onVaciar } = dibujar({ carrito: carritoConProductos })
+    await userEvent.click(await screen.findByRole('button', { name: 'Pagar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No hay stock suficiente')
+    expect(onVaciar).not.toHaveBeenCalled()
+  })
+
+  it('sin sesión, el botón lleva al login', async () => {
+    dibujar({ carrito: carritoConProductos, sesion: null })
+    await userEvent.click(await screen.findByRole('button', { name: 'Inicia sesión para pagar' }))
+    expect(screen.getByText('Página de login')).toBeInTheDocument()
+    expect(comprar).not.toHaveBeenCalled()
+  })
+
+  it('el botón de quitar avisa al padre', async () => {
+    const { onEliminar } = dibujar({ carrito: carritoConProductos })
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Martillo carpintero 500g' }))
+    expect(onEliminar).toHaveBeenCalledWith('HM001')
   })
 })

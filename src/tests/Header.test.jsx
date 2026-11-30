@@ -34,4 +34,14 @@ describe('Componente Header', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     expect(onCerrarSesion).toHaveBeenCalledTimes(1)
   })
+
+  it('el acceso al Panel depende del rol (permiso verPanel)', () => {
+    const { unmount } = dibujar({ sesion: { nombre: 'Víctor', rol: 'vendedor' } })
+    expect(screen.getByRole('link', { name: /panel/i })).toBeInTheDocument()
+    unmount()
+
+    dibujar({ sesion: { nombre: 'Carla', rol: 'cliente' } })
+    expect(screen.queryByRole('link', { name: /panel/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /mis compras/i })).toBeInTheDocument()
+  })
 })

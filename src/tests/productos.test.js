@@ -1,49 +1,24 @@
-/* TIPO: pruebas de LÓGICA del archivo de datos (CRUD + filtros). */
+/* TIPO: pruebas de LÓGICA (funciones puras de utils/productos.js). */
 import { describe, it, expect } from 'vitest'
-import {
-  actualizarProducto,
-  buscarProducto,
-  crearProducto,
-  eliminarProducto,
-  filtrarProductos,
-  listarProductos,
-  obtenerCategorias,
-  PRODUCTOS_INICIALES,
-} from '../data/productos.js'
-
-describe('CRUD de productos', () => {
-  it('lista el catálogo inicial', () => {
-    expect(listarProductos()).toHaveLength(PRODUCTOS_INICIALES.length)
-  })
-
-  it('crea, actualiza y elimina un producto', () => {
-    crearProducto({ codigo: 'TEST1', nombre: 'Sierra', categoria: 'Herramientas', precio: 15990, stock: 5, stockMinimo: 1 })
-    expect(buscarProducto('TEST1').nombre).toBe('Sierra')
-
-    actualizarProducto('TEST1', { precio: 12990 })
-    expect(buscarProducto('TEST1').precio).toBe(12990)
-
-    eliminarProducto('TEST1')
-    expect(buscarProducto('TEST1')).toBeUndefined()
-  })
-
-  it('no permite repetir el código', () => {
-    expect(() => crearProducto({ codigo: 'MC001', nombre: 'Duplicado' })).toThrow(/Ya existe/)
-  })
-})
+import { esStockCritico, filtrarProductos, obtenerCategorias } from '../utils/productos.js'
+import { PRODUCTOS } from './datosPrueba.js'
 
 describe('Filtros del catálogo', () => {
   it('filtra por texto (nombre o código) y por categoría', () => {
-    const productos = listarProductos()
-    expect(filtrarProductos(productos, 'taladro', '')).toHaveLength(1)
-    expect(filtrarProductos(productos, 'mc001', '')).toHaveLength(1)
-    expect(filtrarProductos(productos, '', 'Herramientas')).toHaveLength(2)
-    expect(filtrarProductos(productos, 'xyz', '')).toHaveLength(0)
+    expect(filtrarProductos(PRODUCTOS, 'taladro', '')).toHaveLength(1)
+    expect(filtrarProductos(PRODUCTOS, 'mc001', '')).toHaveLength(1)
+    expect(filtrarProductos(PRODUCTOS, '', 'Herramientas')).toHaveLength(2)
+    expect(filtrarProductos(PRODUCTOS, 'xyz', '')).toHaveLength(0)
   })
 
   it('obtiene categorías sin repetir', () => {
-    const categorias = obtenerCategorias(listarProductos())
+    const categorias = obtenerCategorias(PRODUCTOS)
     expect(categorias).toContain('Herramientas')
     expect(categorias.filter((c) => c === 'Herramientas')).toHaveLength(1)
+  })
+
+  it('detecta stock crítico (stock <= mínimo)', () => {
+    expect(esStockCritico({ stock: 8, stockMinimo: 20 })).toBe(true)
+    expect(esStockCritico({ stock: 30, stockMinimo: 10 })).toBe(false)
   })
 })

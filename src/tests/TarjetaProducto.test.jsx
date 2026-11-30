@@ -36,12 +36,12 @@ describe('Componente TarjetaProducto', () => {
     links.forEach((link) => expect(link).toHaveAttribute('href', '/producto/HM001'))
   })
 
-  it('al hacer clic en "Añadir" llama a onAgregar con el código (vi.fn)', async () => {
+  it('al hacer clic en "Añadir" llama a onAgregar con el producto (vi.fn)', async () => {
     const onAgregar = vi.fn()
     dibujar({ onAgregar })
     await userEvent.click(screen.getByRole('button', { name: /añadir/i }))
     expect(onAgregar).toHaveBeenCalledTimes(1)
-    expect(onAgregar).toHaveBeenCalledWith('HM001')
+    expect(onAgregar).toHaveBeenCalledWith(producto)
   })
 
   it('muestra "¡Últimas unidades!" SOLO si el stock es crítico', () => {
