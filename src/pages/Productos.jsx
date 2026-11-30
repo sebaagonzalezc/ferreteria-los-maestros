@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { GrillaProductos } from '../components/GrillaProductos.jsx'
-import { filtrarProductos, listarProductos, obtenerCategorias } from '../data/productos.js'
+import { Cargando, MensajeError } from '../components/EstadoCarga.jsx'
+import { useDatos } from '../hooks/useDatos.js'
+import { listarProductos } from '../services/productosService.js'
+import { filtrarProductos, obtenerCategorias } from '../utils/productos.js'
 
 /* Catálogo completo con buscador y filtro por categoría.
-   El texto buscado y la categoría elegida son ESTADO: cada vez que
-   cambian, React vuelve a dibujar la página con la lista filtrada.
-   (En la entrega 1 esto requería escuchar eventos y repintar a mano.) */
+   Los productos llegan de la API (GET /productos) una sola vez; el texto
+   buscado y la categoría son ESTADO y se filtra en el navegador. */
 export function Productos({ onAgregar }) {
   const [texto, setTexto] = useState('')
   const [categoria, setCategoria] = useState('')
+  const { datos: productos, cargando, error, recargar } = useDatos(listarProductos)
 
-  const productos = listarProductos()
-  const categorias = obtenerCategorias(productos)
-  const filtrados = filtrarProductos(productos, texto, categoria)
+  const lista = productos ?? []
+  const categorias = obtenerCategorias(lista)
+  const filtrados = filtrarProductos(lista, texto, categoria)
 
   return (
     <>
@@ -48,9 +51,17 @@ export function Productos({ onAgregar }) {
         </div>
       </div>
 
-      <p className="text-muted small">{filtrados.length} producto(s)</p>
-
-      <GrillaProductos productos={filtrados} onAgregar={onAgregar} />
+      {error && <MensajeError mensaje={error} onReintentar={recargar} />}
+      {cargando && !productos ? (
+        <Cargando texto="Cargando productos..." />
+      ) : (
+        !error && (
+          <>
+            <p className="text-muted small">{filtrados.length} producto(s)</p>
+            <GrillaProductos productos={filtrados} onAgregar={onAgregar} />
+          </>
+        )
+      )}
     </>
   )
 }

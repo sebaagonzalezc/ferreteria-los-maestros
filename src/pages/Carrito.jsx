@@ -1,23 +1,34 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { listarProductos } from '../data/productos.js'
+import { Link, useNavigate } from 'react-router'
+import { Cargando, MensajeError } from '../components/EstadoCarga.jsx'
+import { useDatos } from '../hooks/useDatos.js'
+import { mensajeDeError } from '../services/api.js'
+import { comprar } from '../services/boletasService.js'
+import { listarProductos } from '../services/productosService.js'
 import { calcularSubtotal, porcentajeCupon } from '../utils/carrito.js'
 import { formatearPrecio, iconoCategoria } from '../utils/formato.js'
 
 /* Carrito de compras.
    Props (vienen de App, que es quien guarda el estado del carrito):
      carrito            -> arreglo [{ codigo, cantidad }]
+     sesion             -> usuario logeado o null (para poder pagar)
      onCambiarCantidad  -> (codigo, cantidad)
      onEliminar         -> (codigo)
      onVaciar           -> ()
-   Estado PROPIO de esta página: el cupón y si la compra ya se hizo. */
-export function Carrito({ carrito, onCambiarCantidad, onEliminar, onVaciar }) {
+   Los precios se muestran con los datos de GET /productos, pero al pagar
+   solo se envían códigos y cantidades: el BACKEND calcula el total real,
+   valida el cupón y descuenta el stock (POST /boletas). */
+export function Carrito({ carrito, sesion, onCambiarCantidad, onEliminar, onVaciar }) {
+  const navegar = useNavigate()
   const [cupon, setCupon] = useState('')
-  const [descuento, setDescuento] = useState(0)          // 0.10 = 10%
+  const [descuento, setDescuento] = useState(0)          // 0.10 = 10% (vista previa)
   const [mensajeCupon, setMensajeCupon] = useState(null) // { ok, texto }
-  const [compraRealizada, setCompraRealizada] = useState(false)
+  const [boleta, setBoleta] = useState(null)             // respuesta del backend al pagar
+  const [pagando, setPagando] = useState(false)
+  const [errorPago, setErrorPago] = useState('')
+  const { datos, cargando, error, recargar } = useDatos(listarProductos)
 
-  const productos = listarProductos()
+  const productos = datos ?? []
   // Unimos cada ítem del carrito con los datos de su producto.
   const lineas = carrito
     .map((item) => ({ ...item, producto: productos.find((p) => p.codigo === item.codigo) }))
@@ -38,22 +49,43 @@ export function Carrito({ carrito, onCambiarCantidad, onEliminar, onVaciar }) {
     }
   }
 
-  function pagar() {
-    onVaciar()
-    setCompraRealizada(true)
+  async function pagar() {
+    // Sin sesión no se puede comprar: al login, y después vuelve al carrito.
+    if (!sesion) {
+      navegar('/login', { state: { desde: '/carrito' } })
+      return
+    }
+    setPagando(true)
+    setErrorPago('')
+    try {
+      const items = lineas.map(({ codigo, cantidad }) => ({ codigo, cantidad }))
+      const nueva = await comprar(items, descuento > 0 ? cupon.trim().toUpperCase() : '')
+      setBoleta(nueva)
+      onVaciar()
+    } catch (e) {
+      setErrorPago(mensajeDeError(e)) // ej. 409 "No hay stock suficiente de ..."
+      recargar()                       // stock actualizado
+    } finally {
+      setPagando(false)
+    }
   }
 
-  // Después de pagar mostramos la confirmación.
-  if (compraRealizada) {
+  // Después de pagar mostramos la boleta que devolvió el backend.
+  if (boleta) {
     return (
       <div className="text-center py-5">
         <i className="bi bi-bag-check text-success" style={{ fontSize: '4rem' }}></i>
         <h1 className="h3 mt-3">¡Gracias por tu compra!</h1>
-        <p className="text-muted">Tu pedido fue registrado (demo, sin pago real).</p>
+        <p className="mb-1">Boleta N° <strong>{boleta.numero}</strong> por <strong>{formatearPrecio(boleta.total)}</strong></p>
+        <p className="text-muted">Puedes revisar el detalle en "Mis compras".</p>
+        <Link to="/mis-compras" className="btn btn-outline-dark me-2">Ver mis compras</Link>
         <Link to="/productos" className="btn btn-marca">Seguir comprando</Link>
       </div>
     )
   }
+
+  if (error) return <MensajeError mensaje={error} onReintentar={recargar} />
+  if (cargando && !datos && carrito.length > 0) return <Cargando texto="Cargando carrito..." />
 
   // Carrito vacío.
   if (lineas.length === 0) {
@@ -135,8 +167,9 @@ export function Carrito({ carrito, onCambiarCantidad, onEliminar, onVaciar }) {
                 </div>
               )}
 
-              <button className="btn btn-success w-100 mt-3" onClick={pagar}>
-                <i className="bi bi-bag-check"></i> Pagar
+              {errorPago && <div className="alert alert-danger small mt-3 mb-0" role="alert">{errorPago}</div>}
+              <button className="btn btn-success w-100 mt-3" onClick={pagar} disabled={pagando}>
+                <i className="bi bi-bag-check"></i> {pagando ? 'Procesando...' : sesion ? 'Pagar' : 'Inicia sesión para pagar'}
               </button>
               <button className="btn btn-link text-danger w-100 mt-1" onClick={onVaciar}>
                 Vaciar carrito

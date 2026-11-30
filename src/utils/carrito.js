@@ -11,7 +11,8 @@
 
 export const CLAVE_CARRITO = 'flm_carrito'
 
-/* Cupones válidos: código -> porcentaje (0.10 = 10%). */
+/* Cupones: código -> porcentaje (0.10 = 10%). Aquí solo sirven para la VISTA
+   PREVIA del descuento; al pagar, el backend vuelve a validar el cupón. */
 export const CUPONES = {
   MAESTRO10: 0.10,
   BIENVENIDO: 0.05,

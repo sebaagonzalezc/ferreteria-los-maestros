@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import { ImagenProducto } from './ImagenProducto.jsx'
 import { formatearPrecio } from '../utils/formato.js'
-import { esStockCritico } from '../data/productos.js'
+import { esStockCritico } from '../utils/productos.js'
 
 /* Tarjeta de UN producto. Recibe por props:
    - producto:  el objeto con los datos a mostrar
    - onAgregar: la función que se ejecuta al apretar "Añadir"
-   El componente no sabe CÓMO funciona el carrito; solo avisa "agrégame". */
+   El componente no sabe CÓMO funciona el carrito; solo avisa "agrégame"
+   y entrega el producto completo (App usa su código y su nombre). */
 export function TarjetaProducto({ producto, onAgregar }) {
   const rutaDetalle = `/producto/${producto.codigo}`
 
@@ -29,7 +30,7 @@ export function TarjetaProducto({ producto, onAgregar }) {
           )}
           <div className="mt-auto">
             <p className="precio mb-2">{formatearPrecio(producto.precio)}</p>
-            <button className="btn btn-marca w-100" onClick={() => onAgregar(producto.codigo)}>
+            <button className="btn btn-marca w-100" onClick={() => onAgregar(producto)}>
               <i className="bi bi-cart-plus"></i> Añadir
             </button>
           </div>

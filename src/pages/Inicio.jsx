@@ -1,12 +1,15 @@
 import { Link } from 'react-router'
 import { GrillaProductos } from '../components/GrillaProductos.jsx'
-import { listarProductos } from '../data/productos.js'
+import { Cargando, MensajeError } from '../components/EstadoCarga.jsx'
+import { useDatos } from '../hooks/useDatos.js'
+import { listarProductos } from '../services/productosService.js'
 
-/* Home de la tienda: banner principal + productos destacados.
+/* Home de la tienda: banner principal + productos destacados (GET /productos).
    Prop onAgregar: la función de App que agrega al carrito. */
 export function Inicio({ onAgregar }) {
+  const { datos: productos, cargando, error, recargar } = useDatos(listarProductos)
   // Destacados = los primeros 8 productos del catálogo.
-  const destacados = listarProductos().slice(0, 8)
+  const destacados = (productos ?? []).slice(0, 8)
 
   return (
     <>
@@ -32,7 +35,10 @@ export function Inicio({ onAgregar }) {
       {/* PRODUCTOS DESTACADOS */}
       <section>
         <h2 className="titulo-seccion">Productos destacados</h2>
-        <GrillaProductos productos={destacados} onAgregar={onAgregar} />
+        {error && <MensajeError mensaje={error} onReintentar={recargar} />}
+        {cargando && !productos ? <Cargando texto="Cargando productos..." /> : (
+          !error && <GrillaProductos productos={destacados} onAgregar={onAgregar} />
+        )}
         <div className="text-center mt-4">
           <Link to="/productos" className="btn btn-outline-dark">
             Ver todo el catálogo <i className="bi bi-arrow-right"></i>

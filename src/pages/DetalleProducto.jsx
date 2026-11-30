@@ -2,35 +2,43 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ImagenProducto } from '../components/ImagenProducto.jsx'
 import { GrillaProductos } from '../components/GrillaProductos.jsx'
-import { buscarProducto, esStockCritico, listarProductos } from '../data/productos.js'
+import { Cargando, MensajeError } from '../components/EstadoCarga.jsx'
+import { useDatos } from '../hooks/useDatos.js'
+import { listarProductos, obtenerProducto } from '../services/productosService.js'
 import { formatearPrecio } from '../utils/formato.js'
+import { esStockCritico } from '../utils/productos.js'
 
-/* Detalle de un producto.
-   En la entrega 1 el código venía como ?codigo=MC001.
-   Ahora es parte de la ruta (/producto/MC001) y lo leemos con useParams(). */
+/* Detalle de un producto. El código viene en la ruta (/producto/MC001),
+   se lee con useParams() y se pide a la API: GET /productos/MC001.
+   Los relacionados salen de GET /productos (misma categoría). */
 export function DetalleProducto({ onAgregar }) {
   const { codigo } = useParams()
   const [cantidad, setCantidad] = useState(1)
-  const producto = buscarProducto(codigo)
+  // [codigo] = dependencia: si cambia la URL (clic en un relacionado), se vuelve a pedir.
+  const { datos: producto, cargando, error, status } = useDatos(() => obtenerProducto(codigo), [codigo])
+  const { datos: catalogo } = useDatos(listarProductos)
 
-  // Código inventado o inexistente: mostramos un aviso.
-  if (!producto) {
+  if (cargando) return <Cargando texto="Cargando producto..." />
+
+  // Código inventado o inexistente (la API responde 404): mostramos un aviso.
+  if (status === 404) {
     return (
       <div className="alert alert-warning">
         Producto no encontrado. <Link to="/productos">Volver a productos</Link>.
       </div>
     )
   }
+  if (error) return <MensajeError mensaje={error} />
 
   const critico = esStockCritico(producto)
   // Relacionados: misma categoría, distinto código (máximo 4).
-  const relacionados = listarProductos()
+  const relacionados = (catalogo ?? [])
     .filter((p) => p.categoria === producto.categoria && p.codigo !== producto.codigo)
     .slice(0, 4)
 
   function anadir() {
     const numero = parseInt(cantidad, 10)
-    onAgregar(producto.codigo, isNaN(numero) || numero < 1 ? 1 : numero)
+    onAgregar(producto, isNaN(numero) || numero < 1 ? 1 : numero)
   }
 
   return (
