@@ -12,6 +12,7 @@ export const PERMISOS = {
   gestionarProductos: ['administrador'],   // crear, editar y eliminar
   gestionarUsuarios: ['administrador'],
   verBoletas: ['administrador', 'vendedor'],
+  verMensajes: ['administrador', 'vendedor'],
 }
 
 export function puede(sesion, permiso) {

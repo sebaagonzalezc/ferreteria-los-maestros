@@ -41,6 +41,11 @@ export function AdminLayout({ sesion, verificandoSesion, onCerrarSesion }) {
               <i className="bi bi-receipt"></i> Boletas
             </NavLink>
           )}
+          {puede(sesion, 'verMensajes') && (
+            <NavLink className="nav-link" to="/admin/mensajes" onClick={cerrarMenu}>
+              <i className="bi bi-envelope"></i> Mensajes
+            </NavLink>
+          )}
           {puede(sesion, 'gestionarUsuarios') && (
             <NavLink className="nav-link" to="/admin/usuarios" onClick={cerrarMenu}>
               <i className="bi bi-people"></i> Usuarios

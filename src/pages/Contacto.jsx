@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useFormulario } from '../hooks/useFormulario.js'
+import { detallesDeError, mensajeDeError } from '../services/api.js'
+import { enviarMensaje } from '../services/mensajesService.js'
 import { validarCorreo, validarTexto } from '../utils/validaciones.js'
 
 /* Reglas del formulario: un error por campo ("" = válido). */
@@ -11,17 +13,36 @@ function validarContacto(v) {
   }
 }
 
-/* Formulario de contacto (sin backend: solo muestra el mensaje de éxito). */
+/* Formulario de contacto: valida en el navegador y guarda el mensaje
+   en la API (POST /mensajes). El personal lo lee en el panel. */
 export function Contacto() {
   const form = useFormulario({ nombre: '', correo: '', comentario: '' }, validarContacto)
   const [enviado, setEnviado] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
+    setEnviado(false)
+    setErrorEnvio('')
     form.marcarTodos()
     if (!form.esValido) return
-    setEnviado(true)
-    form.reiniciar()
+
+    setEnviando(true)
+    try {
+      await enviarMensaje({
+        nombre: form.valores.nombre.trim(),
+        correo: form.valores.correo.trim(),
+        comentario: form.valores.comentario.trim(),
+      })
+      setEnviado(true)
+      form.reiniciar()
+    } catch (error) {
+      const detalles = Object.values(detallesDeError(error))
+      setErrorEnvio([mensajeDeError(error), ...detalles].join(' '))
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -68,9 +89,11 @@ export function Contacto() {
                 <div className="invalid-feedback">{form.errorDe('comentario')}</div>
               </div>
 
-              <button type="submit" className="btn btn-marca w-100">
-                <i className="bi bi-send"></i> Enviar mensaje
+              <button type="submit" className="btn btn-marca w-100" disabled={enviando}>
+                <i className="bi bi-send"></i> {enviando ? 'Enviando...' : 'Enviar mensaje'}
               </button>
+
+              {errorEnvio && <div className="alert alert-danger mt-3 mb-0" role="alert">{errorEnvio}</div>}
 
               {enviado && (
                 <div className="alert alert-success mt-3 mb-0" role="status">

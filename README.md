@@ -60,11 +60,13 @@ Flujo de una página: componente → `useDatos(servicio)` → axios → API → 
 | `/carrito` | Carrito con cupón y pago (`POST /boletas`) | Público; pagar exige sesión |
 | `/mis-compras` | Historial de boletas del usuario | Con sesión |
 | `/login`, `/registro` | Inicio de sesión y registro | Público |
-| `/nosotros`, `/blogs`, `/blogs/1`, `/blogs/2`, `/contacto` | Páginas informativas | Público |
+| `/nosotros`, `/blogs`, `/blogs/1`, `/blogs/2` | Páginas informativas | Público |
+| `/contacto` | Formulario que guarda el mensaje en la API (`POST /mensajes`) | Público |
 | `/admin` | Dashboard | Administrador y vendedor |
 | `/admin/productos`, `/admin/productos/:codigo` | Lista y detalle de productos | Administrador y vendedor |
 | `/admin/productos/nuevo`, `/admin/productos/:codigo/editar` | Crear y editar productos | Administrador |
 | `/admin/boletas`, `/admin/boletas/:numero` | Lista y detalle de boletas | Administrador y vendedor |
+| `/admin/mensajes` | Mensajes del formulario de Contacto | Administrador y vendedor |
 | `/admin/usuarios`, `/admin/usuarios/nuevo`, `/admin/usuarios/:correo/editar` | CRUD de usuarios | Administrador |
 
 ## Estructura

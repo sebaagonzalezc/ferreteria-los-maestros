@@ -24,6 +24,7 @@ import { AdminUsuarios } from './pages/admin/AdminUsuarios.jsx'
 import { FormularioUsuario } from './pages/admin/FormularioUsuario.jsx'
 import { AdminBoletas } from './pages/admin/AdminBoletas.jsx'
 import { AdminDetalleBoleta } from './pages/admin/AdminDetalleBoleta.jsx'
+import { AdminMensajes } from './pages/admin/AdminMensajes.jsx'
 import { EVENTO_SESION_EXPIRADA } from './services/api.js'
 import { obtenerPerfil } from './services/authService.js'
 import {
@@ -198,6 +199,10 @@ export function App() {
           <Route
             path="boletas/:numero"
             element={<RequierePermiso sesion={sesion} permiso="verBoletas"><AdminDetalleBoleta /></RequierePermiso>}
+          />
+          <Route
+            path="mensajes"
+            element={<RequierePermiso sesion={sesion} permiso="verMensajes"><AdminMensajes /></RequierePermiso>}
           />
         </Route>
       </Routes>

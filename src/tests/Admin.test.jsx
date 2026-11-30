@@ -11,6 +11,7 @@ import { listarBoletas, obtenerBoleta } from '../services/boletasService.js'
 import { listarCategorias } from '../services/categoriasService.js'
 import { crearProducto, eliminarProducto, listarProductos, obtenerProducto } from '../services/productosService.js'
 import { crearUsuario, listarUsuarios } from '../services/usuariosService.js'
+import { listarMensajes } from '../services/mensajesService.js'
 import { guardarSesion, leerSesion } from '../utils/sesion.js'
 import { ADMIN, BOLETA, CATEGORIAS, CLIENTE, errorApi, PRODUCTOS, tokenDePrueba, USUARIOS, VENDEDOR } from './datosPrueba.js'
 
@@ -19,6 +20,7 @@ vi.mock('../services/productosService.js')
 vi.mock('../services/usuariosService.js')
 vi.mock('../services/boletasService.js')
 vi.mock('../services/categoriasService.js')
+vi.mock('../services/mensajesService.js')
 
 /* Simula que el usuario ya había iniciado sesión y recargó la página en "ruta". */
 function abrirEn(ruta, usuario) {
@@ -40,6 +42,7 @@ beforeEach(() => {
   listarBoletas.mockResolvedValue([BOLETA])
   obtenerBoleta.mockResolvedValue(BOLETA)
   listarCategorias.mockResolvedValue(CATEGORIAS)
+  listarMensajes.mockResolvedValue([{ id: 'm1', nombre: 'Pedro', correo: 'pedro@gmail.com', comentario: '¿Tienen cemento?', fecha: '2026-11-30T12:00:00.000Z' }])
 })
 
 describe('Protección del panel y sesión', () => {
@@ -181,6 +184,12 @@ describe('Vendedor (solo lectura de productos y boletas)', () => {
     abrirEn('/admin/productos/HM001/editar', VENDEDOR)
     expect(await screen.findByText('¡Hola, Víctor!')).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Nombre/)).not.toBeInTheDocument()
+  })
+
+  it('puede leer los mensajes de contacto (GET /mensajes)', async () => {
+    abrirEn('/admin/mensajes', VENDEDOR)
+    expect(await screen.findByText('¿Tienen cemento?')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /mensajes/i })).toBeInTheDocument()
   })
 
   it('puede ver la lista de boletas y su detalle', async () => {

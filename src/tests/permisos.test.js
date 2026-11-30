@@ -13,6 +13,7 @@ describe('puede(sesion, permiso)', () => {
     const vendedor = { rol: 'vendedor' }
     expect(puede(vendedor, 'verPanel')).toBe(true)
     expect(puede(vendedor, 'verBoletas')).toBe(true)
+    expect(puede(vendedor, 'verMensajes')).toBe(true)
     expect(puede(vendedor, 'gestionarProductos')).toBe(false)
     expect(puede(vendedor, 'gestionarUsuarios')).toBe(false)
   })
