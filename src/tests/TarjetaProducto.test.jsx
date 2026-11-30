@@ -52,4 +52,10 @@ describe('Componente TarjetaProducto', () => {
     dibujar({ producto: { ...producto, stock: 3 } })
     expect(screen.getByText('¡Últimas unidades!')).toBeInTheDocument()
   })
+
+  it('con stock 0 muestra "Sin stock" y deshabilita el botón', () => {
+    dibujar({ producto: { ...producto, stock: 0 } })
+    expect(screen.getByText('Sin stock')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /agotado/i })).toBeDisabled()
+  })
 })

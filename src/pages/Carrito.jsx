@@ -35,6 +35,8 @@ export function Carrito({ carrito, sesion, onCambiarCantidad, onEliminar, onVaci
     .filter((linea) => linea.producto)
 
   const subtotal = calcularSubtotal(carrito, productos)
+  // ¿Algún producto pide más unidades de las que hay? (stock de GET /productos)
+  const faltaStock = lineas.some((l) => l.cantidad > l.producto.stock)
   const montoDescuento = Math.round(subtotal * descuento)
   const total = subtotal - montoDescuento
 
@@ -114,10 +116,19 @@ export function Carrito({ carrito, sesion, onCambiarCantidad, onEliminar, onVaci
               <div className="flex-grow-1">
                 <h6 className="mb-0">{producto.nombre}</h6>
                 <small className="text-muted">{codigo} · {formatearPrecio(producto.precio)} c/u</small>
+                {/* Stock leído de la API: avisa si se pide más de lo que hay */}
+                {cantidad > producto.stock && (
+                  <div className="small text-danger" role="alert">
+                    {producto.stock === 0
+                      ? 'Agotado: quítalo del carrito para poder pagar.'
+                      : `Solo quedan ${producto.stock} disponibles.`}
+                  </div>
+                )}
               </div>
               <input
                 type="number"
                 min={1}
+                max={producto.stock}
                 className="form-control control-cantidad"
                 aria-label={`Cantidad de ${producto.nombre}`}
                 value={cantidad}
@@ -144,7 +155,9 @@ export function Carrito({ carrito, sesion, onCambiarCantidad, onEliminar, onVaci
             <div className="card-body">
               <h5 className="card-title">Resumen</h5>
               <div className="d-flex justify-content-between"><span>Subtotal</span><span>{formatearPrecio(subtotal)}</span></div>
-              <div className="d-flex justify-content-between text-success"><span>Descuento</span><span>-{formatearPrecio(montoDescuento)}</span></div>
+              {montoDescuento > 0 && (
+                <div className="d-flex justify-content-between text-success"><span>Descuento</span><span>-{formatearPrecio(montoDescuento)}</span></div>
+              )}
               <hr />
               <div className="d-flex justify-content-between fs-5 fw-bold"><span>Total</span><span>{formatearPrecio(total)}</span></div>
 
@@ -168,7 +181,7 @@ export function Carrito({ carrito, sesion, onCambiarCantidad, onEliminar, onVaci
               )}
 
               {errorPago && <div className="alert alert-danger small mt-3 mb-0" role="alert">{errorPago}</div>}
-              <button className="btn btn-success w-100 mt-3" onClick={pagar} disabled={pagando}>
+              <button className="btn btn-success w-100 mt-3" onClick={pagar} disabled={pagando || faltaStock}>
                 <i className="bi bi-bag-check"></i> {pagando ? 'Procesando...' : sesion ? 'Pagar' : 'Inicia sesión para pagar'}
               </button>
               <button className="btn btn-link text-danger w-100 mt-1" onClick={onVaciar}>

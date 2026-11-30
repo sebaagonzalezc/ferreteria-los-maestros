@@ -58,7 +58,7 @@ export function AdminDashboard({ sesion }) {
           <div className="col-md-3">
             <Indicador
               titulo={`Ventas (${boletas.datos?.length ?? 0} boletas)`}
-              valor={boletas.datos ? formatearPrecio(ventas) : '…'}
+              valor={boletas.datos ? (ventas > 0 ? formatearPrecio(ventas) : '$0') : '…'}
               icono="bi-receipt"
               color="text-info"
             />

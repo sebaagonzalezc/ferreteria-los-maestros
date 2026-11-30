@@ -24,14 +24,22 @@ export function TarjetaProducto({ producto, onAgregar }) {
               {producto.nombre}
             </Link>
           </h6>
-          {/* Renderizado condicional: la etiqueta solo aparece si el stock es crítico */}
-          {esStockCritico(producto) && (
-            <span className="badge badge-stock-critico mb-2 align-self-start">¡Últimas unidades!</span>
+          {/* Renderizado condicional: sin stock, o etiqueta si el stock es crítico */}
+          {producto.stock === 0 ? (
+            <span className="badge bg-secondary mb-2 align-self-start">Sin stock</span>
+          ) : (
+            esStockCritico(producto) && (
+              <span className="badge badge-stock-critico mb-2 align-self-start">¡Últimas unidades!</span>
+            )
           )}
           <div className="mt-auto">
             <p className="precio mb-2">{formatearPrecio(producto.precio)}</p>
-            <button className="btn btn-marca w-100" onClick={() => onAgregar(producto)}>
-              <i className="bi bi-cart-plus"></i> Añadir
+            <button
+              className="btn btn-marca w-100"
+              onClick={() => onAgregar(producto)}
+              disabled={producto.stock === 0}
+            >
+              <i className="bi bi-cart-plus"></i> {producto.stock === 0 ? 'Agotado' : 'Añadir'}
             </button>
           </div>
         </div>

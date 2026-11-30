@@ -85,6 +85,12 @@ describe('Página Carrito', () => {
     expect(onVaciar).not.toHaveBeenCalled()
   })
 
+  it('si se pide más que el stock, avisa cuántas quedan y no deja pagar', async () => {
+    dibujar({ carrito: [{ codigo: 'EL011', cantidad: 9 }] })   // ampolleta: stock 8
+    expect(await screen.findByText('Solo quedan 8 disponibles.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pagar' })).toBeDisabled()
+  })
+
   it('sin sesión, el botón lleva al login', async () => {
     dibujar({ carrito: carritoConProductos, sesion: null })
     await userEvent.click(await screen.findByRole('button', { name: 'Inicia sesión para pagar' }))
