@@ -22,6 +22,15 @@ describe('Página Productos', () => {
     listarProductos.mockResolvedValue(PRODUCTOS)
   })
 
+  it('el buscador SUGIERE los nombres de los productos (datalist)', async () => {
+    dibujar()
+    await screen.findByText('6 producto(s)')
+    const buscador = screen.getByRole('combobox', { name: 'Buscar productos' })
+    const lista = document.getElementById(buscador.getAttribute('list'))
+    expect(lista.tagName).toBe('DATALIST')
+    expect([...lista.querySelectorAll('option')].map((o) => o.value)).toEqual(PRODUCTOS.map((p) => p.nombre))
+  })
+
   it('muestra "Cargando" y luego los productos que responde GET /productos', async () => {
     dibujar()
     expect(screen.getByText('Cargando productos...')).toBeInTheDocument()

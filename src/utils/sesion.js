@@ -16,13 +16,29 @@ const CLAVE_SESION = 'flm_sesion'
 /* Lee el campo "exp" (vencimiento, en segundos) del token.
    El payload de un JWT es JSON en base64url: se puede leer sin la clave
    (lo que no se puede es FALSIFICAR la firma). */
-export function tokenVencido(token) {
+function leerVencimiento(token) {
   try {
     const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-    return typeof payload.exp !== 'number' || payload.exp * 1000 <= Date.now()
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null
   } catch {
-    return true // si no se puede leer, se trata como vencido
+    return null
   }
+}
+
+export function tokenVencido(token) {
+  const vence = leerVencimiento(token)
+  return vence === null || vence <= Date.now() // si no se puede leer, se trata como vencido
+}
+
+/* Renovación del JWT: se pide un token nuevo este tiempo ANTES de que venza
+   el actual (POST /auth/renovar). Así la sesión sigue activa mientras se usa. */
+export const MARGEN_RENOVACION_MS = 5 * 60 * 1000
+
+/* Milisegundos que faltan para renovar (0 = ahora mismo; null = token ilegible). */
+export function msHastaRenovar(token) {
+  const vence = leerVencimiento(token)
+  if (vence === null) return null
+  return Math.max(0, vence - MARGEN_RENOVACION_MS - Date.now())
 }
 
 export function leerSesion() {

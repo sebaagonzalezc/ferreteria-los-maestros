@@ -18,4 +18,11 @@ describe('Páginas informativas', () => {
     render(<MemoryRouter>{pagina}</MemoryRouter>)
     expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeInTheDocument()
   })
+
+  it('Nosotros incluye un video embebido (iframe con título accesible)', () => {
+    render(<MemoryRouter><Nosotros /></MemoryRouter>)
+    const video = screen.getByTitle(/video/i)
+    expect(video.tagName).toBe('IFRAME')
+    expect(video.getAttribute('src')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\//)
+  })
 })

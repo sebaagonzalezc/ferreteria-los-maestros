@@ -17,6 +17,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{js,jsx}'],
       exclude: ['src/main.jsx', 'src/setupTests.js', 'src/tests/**'],
+      reporter: ['text', 'html', 'json-summary'],
     },
   },
 })

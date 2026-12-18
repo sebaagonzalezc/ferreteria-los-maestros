@@ -59,6 +59,7 @@ export function Login({ onIniciarSesion }) {
                   type="email"
                   id="login-correo"
                   name="correo"
+                  autoComplete="email"
                   className={form.claseDe('correo')}
                   placeholder="tucorreo@duoc.cl"
                   value={form.valores.correo}
@@ -73,6 +74,7 @@ export function Login({ onIniciarSesion }) {
                   type="password"
                   id="login-password"
                   name="password"
+                  autoComplete="current-password"
                   className={form.claseDe('password')}
                   placeholder="••••••"
                   value={form.valores.password}

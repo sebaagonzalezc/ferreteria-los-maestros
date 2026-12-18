@@ -101,28 +101,30 @@ export function Registro({ onIniciarSesion }) {
                 <div className="col-md-6">
                   <label htmlFor="reg-run" className="form-label">RUN <span className="text-danger">*</span></label>
                   <input type="text" id="reg-run" name="run" className={form.claseDe('run')}
-                    placeholder="Ej: 123456785 (sin puntos ni guion)"
+                    autoComplete="off" inputMode="numeric" aria-describedby="ayuda-run"
+                    placeholder="Ej: 123456785"
                     value={form.valores.run} onChange={form.cambiar} />
+                  <div id="ayuda-run" className="form-text">Sin puntos ni guion; si termina en K, escríbela al final.</div>
                   <div className="invalid-feedback">{form.errorDe('run')}</div>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="reg-nombre" className="form-label">Nombre <span className="text-danger">*</span></label>
-                  <input type="text" id="reg-nombre" name="nombre" className={form.claseDe('nombre')} maxLength={50}
+                  <input type="text" id="reg-nombre" name="nombre" className={form.claseDe('nombre')} maxLength={50} autoComplete="given-name"
                     value={form.valores.nombre} onChange={form.cambiar} />
                   <div className="invalid-feedback">{form.errorDe('nombre')}</div>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="reg-apellidos" className="form-label">Apellidos <span className="text-danger">*</span></label>
-                  <input type="text" id="reg-apellidos" name="apellidos" className={form.claseDe('apellidos')} maxLength={100}
+                  <input type="text" id="reg-apellidos" name="apellidos" className={form.claseDe('apellidos')} maxLength={100} autoComplete="family-name"
                     value={form.valores.apellidos} onChange={form.cambiar} />
                   <div className="invalid-feedback">{form.errorDe('apellidos')}</div>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="reg-correo" className="form-label">Correo <span className="text-danger">*</span></label>
-                  <input type="email" id="reg-correo" name="correo" className={form.claseDe('correo')}
+                  <input type="email" id="reg-correo" name="correo" className={form.claseDe('correo')} autoComplete="email"
                     placeholder="tucorreo@gmail.com"
                     value={form.valores.correo} onChange={form.cambiar} />
                   <div className="invalid-feedback">{form.errorDe('correo')}</div>
@@ -131,14 +133,15 @@ export function Registro({ onIniciarSesion }) {
                 <div className="col-md-6">
                   <label htmlFor="reg-password" className="form-label">Contraseña <span className="text-danger">*</span></label>
                   <input type="password" id="reg-password" name="password" className={form.claseDe('password')}
-                    placeholder="Entre 4 y 10 caracteres"
+                    autoComplete="new-password" aria-describedby="ayuda-password"
                     value={form.valores.password} onChange={form.cambiar} />
+                  <div id="ayuda-password" className="form-text">Entre 4 y 10 caracteres.</div>
                   <div className="invalid-feedback">{form.errorDe('password')}</div>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="reg-password2" className="form-label">Confirmar contraseña <span className="text-danger">*</span></label>
-                  <input type="password" id="reg-password2" name="password2" className={form.claseDe('password2')}
+                  <input type="password" id="reg-password2" name="password2" className={form.claseDe('password2')} autoComplete="new-password"
                     value={form.valores.password2} onChange={form.cambiar} />
                   <div className="invalid-feedback">{form.errorDe('password2')}</div>
                 </div>
@@ -169,14 +172,14 @@ export function Registro({ onIniciarSesion }) {
 
                 <div className="col-12">
                   <label htmlFor="reg-direccion" className="form-label">Dirección <span className="text-danger">*</span></label>
-                  <input type="text" id="reg-direccion" name="direccion" className={form.claseDe('direccion')} maxLength={300}
+                  <input type="text" id="reg-direccion" name="direccion" className={form.claseDe('direccion')} maxLength={300} autoComplete="street-address"
                     value={form.valores.direccion} onChange={form.cambiar} />
                   <div className="invalid-feedback">{form.errorDe('direccion')}</div>
                 </div>
 
                 <div className="col-12">
                   <label htmlFor="reg-fecha" className="form-label">Fecha de nacimiento (opcional)</label>
-                  <input type="date" id="reg-fecha" name="fechaNacimiento" className="form-control"
+                  <input type="date" id="reg-fecha" name="fechaNacimiento" className="form-control" autoComplete="bday"
                     value={form.valores.fechaNacimiento} onChange={form.cambiar} />
                 </div>
 

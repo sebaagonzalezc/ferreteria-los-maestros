@@ -26,7 +26,7 @@ import { AdminBoletas } from './pages/admin/AdminBoletas.jsx'
 import { AdminDetalleBoleta } from './pages/admin/AdminDetalleBoleta.jsx'
 import { AdminMensajes } from './pages/admin/AdminMensajes.jsx'
 import { EVENTO_SESION_EXPIRADA } from './services/api.js'
-import { obtenerPerfil } from './services/authService.js'
+import { obtenerPerfil, renovarToken } from './services/authService.js'
 import {
   agregarItem,
   cambiarCantidadItem,
@@ -36,7 +36,7 @@ import {
   quitarItem,
 } from './utils/carrito.js'
 import { puede } from './utils/permisos.js'
-import { borrarSesion, guardarSesion, leerSesion } from './utils/sesion.js'
+import { borrarSesion, guardarSesion, leerSesion, msHastaRenovar } from './utils/sesion.js'
 
 /* App GUARDA EL ESTADO compartido (carrito y sesión) y define las rutas.
    El estado vive en el "padre común" y baja a cada hijo por PROPS.
@@ -47,7 +47,9 @@ import { borrarSesion, guardarSesion, leerSesion } from './utils/sesion.js'
      y además se VALIDA contra el backend con GET /auth/perfil. Mientras
      tanto "verificandoSesion" es true y el panel espera antes de decidir.
    - Si el backend responde 401 (token vencido o inválido), api.js lanza
-     un evento y aquí se cierra la sesión. */
+     un evento y aquí se cierra la sesión.
+   - RENOVACIÓN (EFT): unos minutos antes de que venza el token, se pide uno
+     nuevo con POST /auth/renovar, así la sesión no se corta mientras se usa. */
 export function App() {
   const navegar = useNavigate()
   const [carrito, setCarrito] = useState(leerCarrito)
@@ -75,6 +77,28 @@ export function App() {
       })
       .finally(() => setVerificandoSesion(false))
   }, [])
+
+  // Renovación del JWT: con sesión activa, se programa un temporizador que pide
+  // un token nuevo poco antes del vencimiento. Al guardarlo, "sesion" cambia y
+  // este efecto se vuelve a ejecutar con el token nuevo (siguiente renovación).
+  useEffect(() => {
+    if (!sesion) return
+    const token = leerSesion()?.token
+    const espera = token ? msHastaRenovar(token) : null
+    if (espera === null) return
+    const temporizador = setTimeout(() => {
+      renovarToken()
+        .then(({ token: nuevo, usuario }) => {
+          guardarSesion(nuevo, usuario)
+          setSesion(usuario)
+        })
+        .catch(() => {
+          // Si falla (sin red o usuario eliminado), el token actual sigue hasta vencer;
+          // al vencer, el interceptor de api.js cierra la sesión con un aviso.
+        })
+    }, espera)
+    return () => clearTimeout(temporizador)
+  }, [sesion])
 
   // Si cualquier petición recibe 401 con token, la sesión ya no sirve.
   useEffect(() => {

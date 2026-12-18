@@ -20,6 +20,7 @@ npm install
 Copy-Item .env.example .env   # VITE_API_URL=http://localhost:3000/api/v1
 npm run dev                   # http://localhost:5173
 npm test                      # pruebas (no necesitan la API encendida: los servicios se mockean)
+npm run test:coverage         # pruebas + reporte de cobertura (coverage/index.html)
 npm run build                 # versión de producción en dist/
 ```
 

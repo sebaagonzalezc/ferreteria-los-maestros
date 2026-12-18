@@ -26,14 +26,22 @@ export function Productos({ onAgregar, vistaPersonal = false }) {
         <div className="col-md-6">
           <div className="input-group">
             <span className="input-group-text"><i className="bi bi-search"></i></span>
+            {/* list + <datalist>: el navegador SUGIERE los nombres mientras se escribe */}
             <input
-              type="text"
+              type="search"
               className="form-control"
               placeholder="Buscar por nombre o código..."
               aria-label="Buscar productos"
+              list="sugerencias-productos"
+              autoComplete="off"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
             />
+            <datalist id="sugerencias-productos">
+              {lista.map((p) => (
+                <option key={p.codigo} value={p.nombre} />
+              ))}
+            </datalist>
           </div>
         </div>
         <div className="col-md-4">

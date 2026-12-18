@@ -61,14 +61,14 @@ export function Contacto() {
             <form noValidate onSubmit={enviar}>
               <div className="mb-3">
                 <label htmlFor="con-nombre" className="form-label">Nombre completo <span className="text-danger">*</span></label>
-                <input type="text" id="con-nombre" name="nombre" className={form.claseDe('nombre')} maxLength={100}
+                <input type="text" id="con-nombre" name="nombre" className={form.claseDe('nombre')} maxLength={100} autoComplete="name"
                   value={form.valores.nombre} onChange={form.cambiar} />
                 <div className="invalid-feedback">{form.errorDe('nombre')}</div>
               </div>
 
               <div className="mb-3">
                 <label htmlFor="con-correo" className="form-label">Correo <span className="text-danger">*</span></label>
-                <input type="email" id="con-correo" name="correo" className={form.claseDe('correo')}
+                <input type="email" id="con-correo" name="correo" className={form.claseDe('correo')} autoComplete="email"
                   placeholder="tucorreo@gmail.com"
                   value={form.valores.correo} onChange={form.cambiar} />
                 <div className="invalid-feedback">{form.errorDe('correo')}</div>

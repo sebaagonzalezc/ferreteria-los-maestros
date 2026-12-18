@@ -1,4 +1,9 @@
-/* Sobre la empresa. Página 100% estática. */
+/* Sobre la empresa. Página 100% estática.
+   Video embebido (EFT): iframe de YouTube en modo "nocookie" (no deja cookies de
+   seguimiento hasta que se reproduce), dentro de un contenedor .ratio de Bootstrap
+   para que mantenga la proporción vertical 9:16 (es un video corto) en cualquier pantalla (responsivo). */
+const VIDEO_YOUTUBE_ID = 'Ai74BC1dXMM' // youtube.com/shorts/Ai74BC1dXMM
+
 export function Nosotros() {
   return (
     <>
@@ -57,6 +62,21 @@ export function Nosotros() {
           </div>
         </div>
       </div>
+
+      {/* Video */}
+      <section className="mb-5" aria-labelledby="titulo-video">
+        <h2 id="titulo-video" className="titulo-seccion">Conoce nuestro rubro</h2>
+        <div className="ratio ratio-9x16 shadow-sm rounded overflow-hidden mx-auto" style={{ maxWidth: '360px' }}>
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${VIDEO_YOUTUBE_ID}`}
+            title="Video: Ferretería Los Maestros"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          ></iframe>
+        </div>
+      </section>
 
       {/* Equipo de desarrollo */}
       <h2 className="titulo-seccion">Equipo de desarrollo</h2>
